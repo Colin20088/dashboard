@@ -19,7 +19,7 @@ window.SCALPYX_DEMO = (() => {
   const FENETRE = 35; // jours d'historique d'exemple
 
   // ---- Valeurs d'EXEMPLE (à remplacer par les vraies) ----
-  const TARIFS = { tiktok: 1, instagram: 1 };               // € / 1 000 vues
+  const TARIFS = { tiktok: 1, instagram: 1 };               // € / 1 000 vues : VRAI tarif (08/12/2026)
   const BONUS = { regularite: 20, podium: [50, 30, 20], roue: 10, live: 5, parrainage: 15 };
   const GRADES = [
     { nom: 'Bronze', min: 0, pct: 0 },
