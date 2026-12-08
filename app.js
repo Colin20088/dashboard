@@ -239,7 +239,7 @@
       <section class="salut">
         <h1>${t('salut', { pseudo: esc(m.pseudo) })}</h1>
         <div class="badges">
-          <span class="badge badge-grade">🏅 ${esc(m.grade?.nom || '—')}${m.grade?.pct ? ` · +${m.grade.pct} %` : ''}</span>
+          ${m.grade ? `<span class="badge badge-grade">🏅 ${esc(m.grade.nom)}${m.grade.pct ? ` · +${m.grade.pct} %` : ''}</span>` : ''}
           ${m.equipe ? `<span class="badge">${pastille(m.equipe)}${esc(m.equipe)}</span>` : ''}
         </div>
         <p class="maj-gros">🕒 ${t('maj')} : <strong>${derniereMaj()}</strong></p>
@@ -252,7 +252,7 @@
       <section class="carte">${titre('💶', t('gains_semaine'))}${blocGains(m.gains)}</section>
       <section class="carte">${titre('📅', t('regularite'))}${blocRegularite(m.jours)}</section>
       <section class="carte">${titre('📊', t('vues_par_jour'))}${graphBarres(m.jours)}</section>
-      <section class="carte">${titre('🎯', t('objectifs'))}${(m.objectifs || []).map(objectif).join('') || vide('—')}</section>
+      ${(m.objectifs || []).length ? `<section class="carte">${titre('🎯', t('objectifs'))}${m.objectifs.map(objectif).join('')}</section>` : ''}
       <section class="carte">${titre('🔥', t('meilleures_videos'))}${listeVideos(m.top_videos || [])}</section>
       ${S.voirEspace ? '' : blocBonusEquipe()}
       <section class="carte">${titre('🔗', t('mes_comptes'))}${listeComptes(m.comptes || [])}</section>
@@ -287,7 +287,7 @@
       ${(g.lignes || []).map(l => `<div class="gl"><span>${libelleBonus(l)}</span><b>${eur(l.montant)}</b></div>`).join('')}
       <div class="gl gl-total"><span>${t('total')}</span><b>${eur(g.total)}</b></div>
       ${ok ? '' : `<p class="erreur">⚠️ ${t('a_verifier')}</p>`}
-      <p class="aide">📸 Snapchat : ${g.snapchat != null ? `${n(g.snapchat)} ${t('vues')} · ` : ''}${t('snap_a_part')}</p>
+      <p class="aide">${t('regle_paie')}</p>
     </div>`;
   }
 
@@ -823,14 +823,14 @@
       const liste = vrais ? vrais.map(f => ({ filleul: f.pseudo, statut: f.statut, jours: null, cible: 7 }))
         : D.parrainages.filter(p => p.parrain === 'ex_nova');
       return `<section class="carte">${titre('🤝', t('mes_filleuls'))}
-        <p class="aide">${t('parrainage_regle', { montant: eur(D.BONUS.parrainage) })}</p>
+        <p class="aide">${t('parrainage_regle')}</p>
         ${liste.length ? `<ul class="liste">${liste.map(p => `<li class="col">
           <div><b>${esc(p.filleul)}</b> <span class="badge badge-${statut(p) === 'valide' ? 'resolu' : 'nouveau'}">${t('par_' + statut(p))}</span></div>
           ${p.jours != null ? objectif({ cle: 'jours_regularite', actuel: p.jours, cible: p.cible }) : ''}</li>`).join('')}</ul>` : vide(t('aucun_filleul'))}
       </section>`;
     }
     return `<section class="carte">${titre('🤝', t('nav_parrainage'))}
-      <p class="aide">${t('parrainage_regle', { montant: eur(D.BONUS.parrainage) })}</p>
+      <p class="aide">${t('parrainage_regle')}</p>
       <ul class="liste">${D.parrainages.map(p => `<li class="col">
         <div><b>${esc(p.parrain)}</b> → <b>${esc(p.filleul)}</b> <span class="badge badge-${statut(p) === 'valide' ? 'resolu' : 'nouveau'}">${t('par_' + statut(p))}</span></div>
         ${objectif({ cle: 'jours_regularite', actuel: p.jours, cible: p.cible })}

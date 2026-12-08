@@ -18,16 +18,8 @@ window.SCALPYX_DEMO = (() => {
   const LUNDI = lundi(AUJ);
   const FENETRE = 35; // jours d'historique d'exemple
 
-  // ---- Valeurs d'EXEMPLE (à remplacer par les vraies) ----
-  const TARIFS = { tiktok: 1, instagram: 1 };               // € / 1 000 vues : VRAI tarif (08/12/2026)
-  const BONUS = { regularite: 20, podium: [50, 30, 20], roue: 10, live: 5, parrainage: 15 };
-  const GRADES = [
-    { nom: 'Bronze', min: 0, pct: 0 },
-    { nom: 'Argent', min: 150000, pct: 5 },
-    { nom: 'Or', min: 400000, pct: 10 },
-    { nom: 'Diamant', min: 1000000, pct: 20 },
-  ];
-  const OBJECTIF_LONG = 10000000;
+  // VRAI tarif (08/12/2026) : 1 € les 1 000 vues TikTok et Instagram. Rien d'autre n'est payé.
+  const TARIFS = { tiktok: 1, instagram: 1 };
 
   const equipes = [
     { nom: 'Équipe Bleue', couleur: '#338ced', manager: 'ex_manager_1' },
@@ -85,12 +77,8 @@ window.SCALPYX_DEMO = (() => {
         posts,
       };
     }
-    // Avant la fenêtre : un cumul d'exemple pour l'objectif long terme
-    const cumulAvant = niveau * 60;
-    const snap = {}; // vues Snapchat saisies à la main, par semaine
-    for (let s = 1; s <= 4; s++) snap[ajouterJours(LUNDI, -7 * s)] = niveau ? Math.round(niveau * (1 + r() * 3)) : 0;
     return {
-      pseudo, equipe: equipes[i % 3].nom, inactif, nouveau, comptes, jours, videos, cumulAvant, snap,
+      pseudo, equipe: equipes[i % 3].nom, inactif, nouveau, comptes, jours, videos,
       arrivee: nouveau ? ajouterJours(AUJ, -1) : ajouterJours(AUJ, -(40 + i * 9)),
       contact: {
         telephone: nouveau ? '' : '+33 6 00 00 00 ' + String(10 + i).padStart(2, '0'),
@@ -115,11 +103,7 @@ window.SCALPYX_DEMO = (() => {
     .filter(x => x.vues > 0)
     .sort((a, b) => b.vues - a.vues);
 
-  const grade = vues => [...GRADES].reverse().find(g => vues >= g.min);
 
-  // Gagnants d'exemple de la roue et des lives
-  const roueGagnants = { [LUNDI]: ['ex_milo'], [ajouterJours(LUNDI, -7)]: ['ex_ines', 'ex_kenzo'], [ajouterJours(LUNDI, -14)]: ['ex_nova'] };
-  const livePresents = { [ajouterJours(LUNDI, -7)]: ['ex_nova', 'ex_lina', 'ex_theo'], [ajouterJours(LUNDI, -14)]: ['ex_kenzo', 'ex_nova'] };
   const manuels = [
     { pseudo: 'ex_nova', semaine: LUNDI, montant: 15, explication: 'super hook repris par la marque (exemple)' },
     { pseudo: 'ex_theo', semaine: ajouterJours(LUNDI, -7), montant: 10, explication: 'aide aux nouveaux sur Discord (exemple)' },
@@ -135,24 +119,14 @@ window.SCALPYX_DEMO = (() => {
     const v = vuesSemaine(c, l);
     const lignes = [];
     const montantVues = arrondi2(v.tiktok / 1000 * TARIFS.tiktok + v.instagram / 1000 * TARIFS.instagram);
-    const vPrec = vuesSemaine(c, ajouterJours(l, -7));
-    const g = grade(vPrec.tiktok + vPrec.instagram);
-    if (g.pct > 0) lignes.push({ type: 'grade', montant: arrondi2(montantVues * g.pct / 100), detail: `${g.nom} +${g.pct} %` });
-    const enCours = l === LUNDI;
-    const jj = joursSemaine(l).filter(d => d <= AUJ);
-    if (jj.length && jj.every(d => jourValide(c.jours[d]))) lignes.push({ type: 'regularite', montant: BONUS.regularite, provisoire: enCours });
-    const rang = classementSemaine(l).findIndex(x => x.pseudo === c.pseudo);
-    if (rang >= 0 && rang < 3) lignes.push({ type: 'podium', montant: BONUS.podium[rang], detail: `#${rang + 1}`, provisoire: enCours });
-    (roueGagnants[l] || []).filter(p => p === c.pseudo).forEach(() => lignes.push({ type: 'roue', montant: BONUS.roue }));
-    (livePresents[l] || []).filter(p => p === c.pseudo).forEach(() => lignes.push({ type: 'live', montant: BONUS.live }));
-    parrainages.filter(p => p.parrain === c.pseudo && p.statut === 'valide' && p.semaine === l)
-      .forEach(p => lignes.push({ type: 'parrainage', montant: BONUS.parrainage, detail: p.filleul }));
+    // Règle du 08/12/2026 : seules les vues TikTok + Instagram sont payées.
+    // Aucun bonus automatique (régularité, podium, roue, live, parrainage, grade, Snapchat). Bonus à la main possible.
     manuels.filter(m => m.pseudo === c.pseudo && m.semaine === l)
       .forEach(m => lignes.push({ type: 'manuel', montant: m.montant, explication: m.explication }));
     const total = arrondi2(montantVues + lignes.reduce((s, x) => s + x.montant, 0));
     return {
       vues: v.tiktok + v.instagram, tiktok: v.tiktok, instagram: v.instagram, anciennes: v.anciennes,
-      montant_vues: montantVues, lignes, total, snapchat: c.snap[l] ?? null,
+      montant_vues: montantVues, lignes, total,
     };
   }
 
@@ -161,15 +135,10 @@ window.SCALPYX_DEMO = (() => {
     const c = parPseudo[pseudo] || clippeurs[0];
     const j = d => c.jours[d] || { tiktok: 0, instagram: 0, anciennes: 0, posts: [] };
     const sem = vuesSemaine(c, LUNDI);
-    const vPrec = vuesSemaine(c, ajouterJours(LUNDI, -7));
-    const g = grade(vPrec.tiktok + vPrec.instagram);
-    const prochain = GRADES.find(x => x.min > sem.tiktok + sem.instagram);
-    const cumul = c.cumulAvant + Object.values(c.jours).reduce((s, x) => s + x.tiktok + x.instagram, 0);
     const vids = c.videos.filter(v => v.review !== 'rejetee');
     return {
       exemple: true,
       pseudo: c.pseudo, equipe: c.equipe,
-      grade: { nom: g.nom, pct: g.pct },
       aujourdhui: { tiktok: j(AUJ).tiktok, instagram: j(AUJ).instagram, anciennes: j(AUJ).anciennes },
       // « Hier » n'est compté dans la semaine que s'il est dans la même semaine (lundi → dimanche)
       hier: { tiktok: j(HIER).tiktok, instagram: j(HIER).instagram, anciennes: j(HIER).anciennes, semaine_precedente: HIER < LUNDI },
@@ -179,10 +148,7 @@ window.SCALPYX_DEMO = (() => {
         valide: jourValide(c.jours[d]), en_cours: d === AUJ,
       })),
       gains: gains(c, LUNDI),
-      objectifs: [
-        ...(prochain ? [{ cle: 'obj_grade', vars: { grade: prochain.nom }, actuel: sem.tiktok + sem.instagram, cible: prochain.min }] : []),
-        { cle: 'obj_long', vars: {}, actuel: cumul, cible: OBJECTIF_LONG },
-      ],
+      objectifs: [], // aucun objectif récompensé pour l'instant
       top_videos: [...vids].filter(v => v.date >= LUNDI || v.date >= ajouterJours(AUJ, -6)).sort((a, b) => b.vues - a.vues).slice(0, 5),
       comptes: c.comptes,
     };
@@ -220,7 +186,7 @@ window.SCALPYX_DEMO = (() => {
   ];
 
   return {
-    AUJ, HIER, LUNDI, TARIFS, BONUS, GRADES,
+    AUJ, HIER, LUNDI, TARIFS,
     equipes, clippeurs, parPseudo, toutesVideos, business, support, journal, parrainages, manuels,
     fiche, gains, vuesSemaine, classementSemaine, jourValide, joursSemaine,
     estPayee: l => l <= ajouterJours(LUNDI, -14),
